@@ -3,6 +3,7 @@ import { initializeApp } from "firebase-admin/app";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { defineSecret, defineString } from "firebase-functions/params";
+import { classifyOpenAiError, openAiErrorMessage, parseAiUsage } from "./aiProvider";
 
 initializeApp();
 const db = getFirestore();
@@ -153,17 +154,33 @@ export const analyzePortfolio = onCall(
         signal: AbortSignal.timeout(260_000)
       });
       if (!response.ok) {
-        await response.text();
-        console.error("AI provider failure", response.status);
-        throw new HttpsError(response.status === 429 ? "resource-exhausted" : "unavailable", "El analista de IA no está disponible temporalmente.");
+        // Solo se extraen error.code / error.type para clasificar. El cuerpo
+        // completo nunca se loguea: puede contener la pregunta o el contexto.
+        const classification = classifyOpenAiError(response.status, await response.text());
+        const mapped = openAiErrorMessage(classification, response.status);
+        console.error("AI provider failure", response.status, classification.code ?? "unknown");
+        throw new HttpsError(mapped.code, mapped.message);
       }
       const result = await response.json() as {
+        usage?: unknown;
         output?: Array<{ content?: Array<{
           type?: string;
           text?: string;
           annotations?: Array<{ type?: string; url?: string; title?: string }>;
         }> }>;
       };
+      // Observabilidad de coste: solo contadores de tokens, sin PII ni
+      // contexto de cartera. Los tokens de razonamiento se facturan como
+      // salida y no se ven en la respuesta, por eso se registran aparte.
+      const usage = parseAiUsage(result.usage);
+      console.log("AI usage", {
+        model: AI_MODEL.value(),
+        inputTokens: usage.inputTokens,
+        outputTokens: usage.outputTokens,
+        reasoningTokens: usage.reasoningTokens,
+        totalTokens: usage.totalTokens,
+        latencyMs: Date.now() - started,
+      });
       const textParts = (result.output ?? []).flatMap(item => item.content ?? [])
         .filter(part => part.type === "output_text" && typeof part.text === "string");
       const answerText = textParts.map(part => part.text).join("\n").trim();
