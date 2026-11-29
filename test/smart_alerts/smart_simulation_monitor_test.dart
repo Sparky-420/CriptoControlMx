@@ -1,7 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:cripto_control_mx/entitlements/pro_entitlement.dart';
 import 'package:cripto_control_mx/services/price_alert_service.dart';
 import 'package:cripto_control_mx/smart_alerts/simulation_snapshot.dart';
 import 'package:cripto_control_mx/smart_alerts/smart_alert_store.dart';
@@ -60,14 +59,12 @@ const SellSimulationSnapshot sellLink = SellSimulationSnapshot(
 Future<SharedPreferences> _prefsWith({
   required List<Map<String, Object?>> simulations,
   Set<String> monitored = const <String>{},
-  bool pro = true,
   Map<String, Object> extra = const <String, Object>{},
 }) async {
   SharedPreferences.resetStatic();
   SharedPreferences.setMockInitialValues(<String, Object>{
     SmartAlertStore.savedSimulationsKey: jsonEncode(simulations),
     SmartAlertStore.monitoredIdsKey: jsonEncode(monitored.toList()),
-    SharedPreferencesProEntitlementReader.activeKey: pro,
     ...extra,
   });
   return SharedPreferences.getInstance();
@@ -84,7 +81,6 @@ Map<String, Object?> _sim(String id, SimulationSnapshot? s) =>
 
 SmartSimulationMonitor _monitor(SharedPreferences prefs, _FakeNotifier n) =>
     SmartSimulationMonitor(
-      entitlement: SharedPreferencesProEntitlementReader(prefs),
       store: SmartAlertStore(prefs),
       notifier: n,
       clock: () => DateTime.utc(2026, 6, 10, 12),
@@ -320,7 +316,7 @@ void main() {
       );
     });
   });
-  group('Monitor Pro', () {
+  group('Monitor (alertas inteligentes gratuitas)', () {
     test(
       '9. error del proveedor de precios: sin alerta y diagn├│stico',
       () async {
@@ -371,24 +367,26 @@ void main() {
       expect(n.sent, isEmpty);
     });
 
-    test('12. usuario sin Pro: el motor no eval├║a ni notifica', () async {
+    test('12. sin flag Pro: el motor evalúa y notifica igual (alertas gratuitas)', () async {
       final SharedPreferences prefs = await _prefsWith(
         simulations: <Map<String, Object?>>[_sim('rot', btcToUni)],
         monitored: <String>{'rot'},
-        pro: false,
       );
       final _FakeNotifier n = _FakeNotifier();
       final SmartMonitorRunReport r = await _monitor(
         prefs,
         n,
       ).run(prices: <String, double>{'BTC': 1600000, 'UNI': 280});
-      expect(r.outcome, SmartRunOutcome.notPro);
-      expect(n.sent, isEmpty);
-      expect(prefs.getString(SmartAlertStore.stateKey), isNull);
+      expect(r.outcome, SmartRunOutcome.evaluated);
+      expect(n.sent, hasLength(1));
+      expect(
+        (await SmartAlertStore(prefs).loadStates())['rot']!.conditionMet,
+        isTrue,
+      );
     });
 
     test(
-      '13. usuario con Pro: notificaci├│n explicativa con valores reales',
+      '13. notificación explicativa con valores reales',
       () async {
         final SharedPreferences prefs = await _prefsWith(
           simulations: <Map<String, Object?>>[_sim('rot', btcToUni)],
@@ -552,12 +550,11 @@ void main() {
     });
 
     test(
-      'UNI +2% notifica a usuario sin Pro y el motor Pro no interviene',
+      'UNI +2% notifica y el motor inteligente también evalúa (gratuito)',
       () async {
         final SharedPreferences prefs = await _prefsWith(
           simulations: <Map<String, Object?>>[_sim('rot', btcToUni)],
           monitored: <String>{'rot'},
-          pro: false,
           extra: <String, Object>{
             PriceAlertService.enabledKey: true,
             PriceAlertService.thresholdPercentKey: 1.5,
@@ -579,14 +576,13 @@ void main() {
         );
 
         final SmartMonitorRunReport r = await SmartSimulationMonitor(
-          entitlement: SharedPreferencesProEntitlementReader(prefs),
           store: SmartAlertStore(prefs),
           notifier: const MethodChannelSmartAlertNotifier(),
         ).run(prices: <String, double>{'BTC': 1600000, 'UNI': 102});
-        expect(r.outcome, SmartRunOutcome.notPro);
+        expect(r.outcome, SmartRunOutcome.evaluated);
         expect(
           calls.where((MethodCall c) => c.method == 'showSmartAlert'),
-          isEmpty,
+          hasLength(1),
         );
       },
     );

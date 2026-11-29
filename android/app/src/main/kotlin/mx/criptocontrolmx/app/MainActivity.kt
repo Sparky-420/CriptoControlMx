@@ -55,7 +55,7 @@ class MainActivity : FlutterActivity() {
                 }
                 "showSmartAlert" -> {
                     val id = call.argument<String>("id") ?: "sim"
-                    val title = call.argument<String>("title") ?: "Oportunidad Pro"
+                    val title = call.argument<String>("title") ?: "Oportunidad"
                     val body = call.argument<String>("body") ?: ""
                     result.success(showSmartAlert(id, title, body))
                 }
@@ -105,8 +105,8 @@ class MainActivity : FlutterActivity() {
 
     private fun configureAutomaticAlerts(enabled: Boolean, intervalMinutes: Int) {
         val workManager = WorkManager.getInstance(applicationContext)
-        // El mismo Worker atiende alertas gratuitas y supervisión Pro; se
-        // programa si cualquiera de los dos sistemas lo necesita.
+        // El mismo Worker atiende alertas gratuitas y supervisión
+        // inteligente; se programa si cualquiera de los dos sistemas lo necesita.
         val smartNeeded = SmartSimulationEngine.isActive(
             getSharedPreferences("FlutterSharedPreferences", Context.MODE_PRIVATE),
         )
@@ -164,9 +164,9 @@ class MainActivity : FlutterActivity() {
             notificationManager().createNotificationChannel(
                 NotificationChannel(
                     SmartSimulationEngine.channelId,
-                    "Oportunidades Pro de simulaciones",
+                    "Oportunidades de simulaciones",
                     NotificationManager.IMPORTANCE_DEFAULT,
-                ).apply { description = "Notificaciones inteligentes Pro basadas en simulaciones guardadas" },
+                ).apply { description = "Notificaciones inteligentes basadas en simulaciones guardadas" },
             )
         }
         val builder = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

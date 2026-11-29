@@ -28,7 +28,7 @@ class AlertWorker(appContext: Context, params: WorkerParameters) : Worker(appCon
         val prefs = applicationContext.getSharedPreferences(sharedPreferencesName, Context.MODE_PRIVATE)
         val freeActive = prefs.getBoolean(pref(automaticEnabledKey), false) &&
             (prefs.getBoolean(pref(priceEnabledKey), false) || prefs.getBoolean(pref(recoveryEnabledKey), false))
-        // Motor Pro independiente: comparte esta única consulta de precios.
+        // Motor inteligente independiente: comparte esta única consulta de precios.
         val smartActive = SmartSimulationEngine.isActive(prefs)
         if (!freeActive && !smartActive) return Result.success()
 
@@ -50,7 +50,7 @@ class AlertWorker(appContext: Context, params: WorkerParameters) : Worker(appCon
             } catch (e: Exception) {
                 SmartSimulationEngine.recordPriceFailure(
                     prefs,
-                    "Motor Pro falló: ${e.message ?: e.javaClass.simpleName}",
+                    "Motor inteligente falló: ${e.message ?: e.javaClass.simpleName}",
                 )
             }
         }
@@ -330,9 +330,9 @@ class AlertWorker(appContext: Context, params: WorkerParameters) : Worker(appCon
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val channel = NotificationChannel(
             SmartSimulationEngine.channelId,
-            "Oportunidades Pro de simulaciones",
+            "Oportunidades de simulaciones",
             NotificationManager.IMPORTANCE_DEFAULT,
-        ).apply { description = "Notificaciones inteligentes Pro basadas en simulaciones guardadas" }
+        ).apply { description = "Notificaciones inteligentes basadas en simulaciones guardadas" }
         manager().createNotificationChannel(channel)
     }
 

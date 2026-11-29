@@ -5,7 +5,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * Motor de notificaciones inteligentes Pro (segundo plano).
+ * Motor de notificaciones inteligentes (gratuito para todos desde la
+ * decisión del 2026-11-29: las alertas inteligentes ya no son Pro; solo
+ * Cripi es de gasto).
  *
  * Port 1:1 de lib/smart_alerts/ (SmartSimulationEvaluator + SmartSimulationMonitor):
  * mismas claves, mismas fórmulas del simulador y misma lógica anti-duplicados.
@@ -13,8 +15,9 @@ import org.json.JSONObject
  * de precios (no hay un Worker adicional). Nunca ejecuta operaciones.
  */
 object SmartSimulationEngine {
+    // ID de canal histórico; se conserva para no dejar huérfano el canal ya
+    // creado en dispositivos instalados. Las alertas ya no son Pro.
     const val channelId = "cripto_smart_pro"
-    private const val proKey = "flutter.pro_entitlement_active_v1"
     private const val savedKey = "flutter.saved_simulations_v1_json"
     private const val monitoredKey = "flutter.smart_alerts_monitored_ids_v1_json"
     private const val stateKey = "flutter.smart_alerts_state_v1_json"
@@ -30,10 +33,9 @@ object SmartSimulationEngine {
     )
 
     fun isActive(prefs: SharedPreferences): Boolean =
-        prefs.getBoolean(proKey, false) && activeMonitoredIds(prefs).isNotEmpty()
+        activeMonitoredIds(prefs).isNotEmpty()
 
     fun recordPriceFailure(prefs: SharedPreferences, diagnostic: String) {
-        if (!prefs.getBoolean(proKey, false)) return
         val ids = activeMonitoredIds(prefs)
         val oldStates = readStates(prefs)
         val states = JSONObject()
@@ -52,7 +54,6 @@ object SmartSimulationEngine {
         prices: Map<String, Double>,
         notify: (id: String, title: String, body: String) -> Boolean,
     ): Int {
-        if (!prefs.getBoolean(proKey, false)) return 0
         val ids = activeMonitoredIds(prefs)
         val sims = savedSimulations(prefs).filter { it.first in ids }
         val oldStates = readStates(prefs)

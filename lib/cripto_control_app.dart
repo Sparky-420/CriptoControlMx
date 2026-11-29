@@ -38,7 +38,6 @@ import 'accounting/persistence/method_channel_wallet_image_processor.dart';
 import 'accounting/persistence/accounting_repository.dart';
 import 'accounting/persistence/shared_preferences_accounting_repository.dart';
 import 'accounting/persistence/wallet_image_store.dart';
-import 'entitlements/pro_entitlement.dart';
 import 'smart_alerts/simulation_snapshot.dart';
 import 'smart_alerts/smart_alert_store.dart';
 import 'smart_alerts/smart_simulation_monitor.dart';
@@ -13461,7 +13460,7 @@ class _SavedSimulationRecord {
   final int strategyScore;
   final String strategyLabel;
 
-  /// Parámetros económicos para el motor Pro (null en registros antiguos).
+  /// Parámetros económicos para el motor de alertas inteligentes (null en registros antiguos).
   final Map<String, Object>? smartParams;
 
   const _SavedSimulationRecord({
@@ -13772,7 +13771,7 @@ class _SavedSimulationCard extends StatelessWidget {
   }
 }
 
-/// Control de supervisión Pro por simulación (historial de simulaciones).
+/// Control de supervisión inteligente por simulación (historial de simulaciones).
 class _SmartMonitorControl extends StatefulWidget {
   final String simulationId;
   final bool hasParams;
@@ -13788,7 +13787,6 @@ class _SmartMonitorControl extends StatefulWidget {
 
 class _SmartMonitorControlState extends State<_SmartMonitorControl> {
   bool _loaded = false;
-  bool _isPro = false;
   bool _monitored = false;
   SmartMonitorState? _state;
 
@@ -13801,15 +13799,11 @@ class _SmartMonitorControlState extends State<_SmartMonitorControl> {
   Future<void> _load() async {
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final SmartAlertStore store = SmartAlertStore(prefs);
-    final bool isPro = await SharedPreferencesProEntitlementReader(
-      prefs,
-    ).isProActive();
     final Set<String> ids = await store.loadMonitoredIds();
     final Map<String, SmartMonitorState> states = await store.loadStates();
     if (!mounted) return;
     setState(() {
       _loaded = true;
-      _isPro = isPro;
       _monitored = ids.contains(widget.simulationId);
       _state = states[widget.simulationId];
     });
@@ -13838,11 +13832,8 @@ class _SmartMonitorControlState extends State<_SmartMonitorControl> {
   }
 
   String _statusText() {
-    if (!_isPro) {
-      return 'Supervisión inteligente: función de CriptoControlMx Pro.';
-    }
     if (!widget.hasParams) {
-      return 'Guardada antes del motor Pro: vuelve a guardarla para '
+      return 'Guardada antes del motor de alertas inteligentes: vuelve a guardarla para '
           'supervisarla.';
     }
     if (!_monitored) return 'Supervisión inactiva.';
@@ -13866,7 +13857,7 @@ class _SmartMonitorControlState extends State<_SmartMonitorControl> {
     final ccmx.CcmxVisualTokens tokens = ccmx.CcmxVisualTokens.of(context);
     final ColorScheme colors = Theme.of(context).colorScheme;
     if (!_loaded) return const SizedBox.shrink();
-    final bool canToggle = _isPro && widget.hasParams;
+    final bool canToggle = widget.hasParams;
     final bool opportunity = _monitored && _state?.lastStatus == 'favorable';
     return Row(
       key: ValueKey<String>('smart-monitor-${widget.simulationId}'),
@@ -13874,7 +13865,7 @@ class _SmartMonitorControlState extends State<_SmartMonitorControl> {
         Icon(
           opportunity
               ? Icons.notifications_active_outlined
-              : (_isPro ? Icons.radar_outlined : Icons.lock_outline),
+              : Icons.radar_outlined,
           size: 18,
           color: _monitored ? tokens.primaryAccent : colors.onSurfaceVariant,
         ),

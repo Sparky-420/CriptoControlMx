@@ -3,12 +3,11 @@ import 'dart:io';
 
 import 'package:flutter/services.dart';
 
-import '../entitlements/pro_entitlement.dart';
 import 'simulation_snapshot.dart';
 import 'smart_alert_store.dart';
 import 'smart_simulation_evaluator.dart';
 
-/// Env├¡a una notificaci├│n Pro. Devuelve `true` si Android la mostr├│.
+/// Envía una notificación inteligente. Devuelve `true` si Android la mostró.
 abstract class SmartAlertNotifier {
   Future<bool> notify({
     required String simulationId,
@@ -28,7 +27,7 @@ class MethodChannelSmartAlertNotifier implements SmartAlertNotifier {
 
   final MethodChannel _channel;
 
-  /// Reprograma el Worker ├║nico si cambi├│ la supervisi├│n Pro.
+  /// Reprograma el Worker único si cambió la supervisión.
   Future<void> refreshBackgroundSchedule() async {
     try {
       await _channel.invokeMethod<void>('refreshBackgroundSchedule');
@@ -59,7 +58,7 @@ class MethodChannelSmartAlertNotifier implements SmartAlertNotifier {
   }
 }
 
-enum SmartRunOutcome { notPro, nothingMonitored, priceFailure, evaluated }
+enum SmartRunOutcome { nothingMonitored, priceFailure, evaluated }
 
 class SmartMonitorRunReport {
   const SmartMonitorRunReport({
@@ -75,22 +74,21 @@ class SmartMonitorRunReport {
   final String diagnostic;
 }
 
-/// Motor de notificaciones inteligentes Pro (independiente de las alertas
-/// gratuitas de `PriceAlertService`). S├│lo informa; nunca opera.
+/// Motor de notificaciones inteligentes (gratuito para todos desde la
+/// decisión del 2026-11-29: las alertas inteligentes ya no son Pro; solo
+/// Cripi es de gasto). Independiente de las alertas gratuitas de
+/// `PriceAlertService`. Sólo informa; nunca opera.
 class SmartSimulationMonitor {
   SmartSimulationMonitor({
-    required ProEntitlementReader entitlement,
     required SmartAlertStore store,
     required SmartAlertNotifier notifier,
     SmartSimulationEvaluator evaluator = const SmartSimulationEvaluator(),
     DateTime Function()? clock,
-  }) : _entitlement = entitlement,
-       _store = store,
+  }) : _store = store,
        _notifier = notifier,
        _evaluator = evaluator,
        _clock = clock ?? DateTime.now;
 
-  final ProEntitlementReader _entitlement;
   final SmartAlertStore _store;
   final SmartAlertNotifier _notifier;
   final SmartSimulationEvaluator _evaluator;
@@ -103,9 +101,6 @@ class SmartSimulationMonitor {
   Future<SmartMonitorRunReport> runWithPriceLoader(
     Future<Map<String, double>> Function() loadPrices,
   ) async {
-    if (!await _entitlement.isProActive()) {
-      return const SmartMonitorRunReport(outcome: SmartRunOutcome.notPro);
-    }
     Map<String, double>? prices;
     String failure = '';
     try {
@@ -142,9 +137,6 @@ class SmartSimulationMonitor {
     Map<String, double>? prices,
     String priceFailure,
   ) async {
-    if (!await _entitlement.isProActive()) {
-      return const SmartMonitorRunReport(outcome: SmartRunOutcome.notPro);
-    }
     final Set<String> monitored = await _store.reconcileMonitoredIds();
     final List<SmartSavedSimulation> simulations =
         (await _store.loadSavedSimulations())

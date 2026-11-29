@@ -4,7 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'simulation_snapshot.dart';
 
-/// Persistencia del monitoreo Pro. Claves compartidas con `AlertWorker`
+/// Persistencia del monitoreo inteligente. Claves compartidas con `AlertWorker`
 /// (Android las lee como `flutter.<clave>` en FlutterSharedPreferences).
 ///
 /// - [monitoredIdsKey]: escrita s├│lo por Dart (decisi├│n del usuario).
