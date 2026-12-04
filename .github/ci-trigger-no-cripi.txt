@@ -1,0 +1,1 @@
+CI trigger for release/no-cripi-pro-alerts-20261203. Build uses Flutter 3.38.9.
