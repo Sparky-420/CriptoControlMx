@@ -1,26 +1,12 @@
-name: Build experimental debug APK
+name: Build no-Cripi Pro alerts APK
 
 on:
   push:
-    branches: [experimental, fase-1-v2, fase-2-core, fase-2.1-tech-debt]
-  pull_request:
-    branches: [experimental, fase-1-v2, fase-2-core, fase-2.1-tech-debt]
+    branches: [release/no-cripi-pro-alerts-20261203]
   workflow_dispatch:
 
 jobs:
   build-apk:
-    if: >-
-      (github.event_name == 'push' && github.ref == 'refs/heads/experimental') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/fase-1-v2') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/fase-2-core') ||
-      (github.event_name == 'push' && github.ref == 'refs/heads/fase-2.1-tech-debt') ||
-      (github.event_name == 'pull_request' && github.base_ref == 'experimental') ||
-      (github.event_name == 'pull_request' && github.base_ref == 'fase-1-v2') ||
-      (github.event_name == 'pull_request' && github.base_ref == 'fase-2-core') ||
-      (github.event_name == 'pull_request' && github.base_ref == 'fase-2.1-tech-debt') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/experimental') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fase-2-core') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fase-2.1-tech-debt')
     runs-on: ubuntu-latest
 
     steps:
@@ -41,12 +27,14 @@ jobs:
       - name: Flutter pub get
         run: flutter pub get
 
+      - name: Test Pro smart alerts
+        run: flutter test test/smart_alerts/smart_simulation_monitor_test.dart
+
       - name: Build debug APK
         run: flutter build apk --debug
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: cripto-control-mx-debug-apk
+          name: cripto-control-mx-no-cripi-pro-alerts
           path: build/app/outputs/flutter-apk/app-debug.apk
-
