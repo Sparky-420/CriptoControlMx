@@ -6397,12 +6397,11 @@ class _CriptoControlAppState extends State<CriptoControlApp>
             appBar: AppBar(
               title: const Text('CriptoControlMx'),
               actions: <Widget>[
-                if (_currentIndex != 0)
-                  PremiumQuickActions(
-                    onCapture: () => openMovementHistory(startWithOcr: true),
-                    onAdd: () => _showAddMovementSheet(pageContext),
-                  ),
-                if (_currentIndex != 0) const SizedBox(width: 8),
+                PremiumQuickActions(
+                  onCapture: () => openMovementHistory(startWithOcr: true),
+                  onAdd: () => _showAddMovementSheet(pageContext),
+                ),
+                const SizedBox(width: 8),
               ],
             ),
             body: PageView(
